@@ -31,13 +31,20 @@ if (regen_timer >= 60) {
 if (attack_cooldown > 0) attack_cooldown--;
 
 // --- 2. SMART UI BLOCK ---
-if (scr_is_mouse_over_ui()) {
+// Verifica se o input deve ser bloqueado por janelas abertas (Inventário, Crafting, etc)
+if (scr_is_input_blocked()) {
     mouse_hold_timer = 0;
     
-    // Se digitando, bloqueia tudo
-    if (instance_exists(obj_chat_ui) && obj_chat_ui.is_typing) exit;
+    // Zera estados de movimento se estiver andando
+    path_end();
+    if (state == "MOVING" || state == "CHASING") state = "IDLE";
     
-    // Permite interação com UI mas bloqueia mundo
+    exit; // Impede qualquer input de movimento abaixo
+}
+
+// Verifica se o mouse está sobre algum elemento de UI (mesmo sem janela bloqueante)
+if (scr_is_mouse_over_ui()) {
+    mouse_hold_timer = 0;
     exit; 
 }
 
