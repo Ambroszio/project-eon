@@ -16,7 +16,6 @@ regen_timer = 0; show_overhead_bars = true;
 // --- MOVEMENT ---
 move_speed = 4;
 my_path = path_add();
-grid_size = 32;
 // States: IDLE, MOVING, CHASING, ATTACKING, LOCKED, GATHERING
 state = "IDLE"; 
 
@@ -45,3 +44,12 @@ gain_experience = function(_amount) {
         _lvl.text = "LEVEL UP! (" + string(level) + ")"; _lvl.color = c_yellow; _lvl.vspeed = -1.5;
     }
 };
+
+// --- GRID & TURN SYSTEM ---
+grid_size = 32;
+is_moving = false;
+target_x = x;
+target_y = y;
+
+turn_timer = 0;
+turn_cooldown = 120; // 2 seconds @ 60fps
