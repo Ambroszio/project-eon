@@ -1,7 +1,5 @@
 /// @description IA & Morte (Loot Drop)
 
-/// @description Morte (Giving XP)
-
 // 1. MORTE
 if (hp <= 0) {
     // A. DAR XP AO PLAYER
@@ -20,7 +18,6 @@ if (hp <= 0) {
         var _entry = loot_table[i];
         if (random(1) <= _entry.chance) {
             if (_slot_idx < 8) {
-                // ... (Lógica igual, usando IDs)
                 _corpse.container[_slot_idx] = { item_id: _entry.id, quantity: irandom_range(_entry.min, _entry.max) };
                 _slot_idx++;
             }
@@ -31,52 +28,94 @@ if (hp <= 0) {
     exit;
 }
 
-// 2. SOFT COLLISION
-if (place_meeting(x, y, obj_enemy)) {
-    var _other = instance_place(x,y,obj_enemy);
-    if (_other != noone) {
-        var _dir = point_direction(_other.x, _other.y, x, y);
-        x += lengthdir_x(0.5, _dir); 
-        y += lengthdir_y(0.5, _dir);
+// TURN TIMER
+if (turn_timer > 0) turn_timer--;
+
+// 2. MOVEMENT EXECUTION
+if (is_moving) {
+    move_towards_point(target_x, target_y, move_speed);
+    if (point_distance(x, y, target_x, target_y) < move_speed) {
+        x = target_x;
+        y = target_y;
+        speed = 0;
+        is_moving = false;
     }
 }
 
-// 3. IA (Wander/Chase)
-if (instance_exists(obj_player)) {
-    var _dist = distance_to_object(obj_player);
-    if (attack_cooldown > 0) attack_cooldown--;
+// 3. IA DECISION (Only if not moving)
+if (!is_moving) {
+    if (instance_exists(obj_player)) {
+        var _dist = distance_to_object(obj_player);
 
-    if (_dist <= attack_range) state = "ATTACK";
-    else if (_dist <= aggro_range) state = "CHASE";
-    else if (state == "CHASE" || state == "ATTACK") { state = "IDLE"; path_end(); wander_timer = 60; }
+        if (_dist <= attack_range) state = "ATTACK";
+        else if (_dist <= aggro_range) state = "CHASE";
+        else if (state == "CHASE" || state == "ATTACK") { state = "IDLE"; wander_timer = 60; }
 
-    switch (state) {
-        case "IDLE":
-            path_end();
-            wander_timer--;
-            if (wander_timer <= 0) {
-                state = "WANDER"; 
-                wander_timer = irandom_range(120, 240);
-                var _tx = x + irandom_range(-100, 100); 
-                var _ty = y + irandom_range(-100, 100);
-                if (mp_grid_path(global.nav_grid, path, x, y, _tx, _ty, true)) path_start(path, move_speed*0.5, 0, true);
-                else state="IDLE";
-            }
-            break;
-        case "WANDER":
-            wander_timer--; 
-            if (wander_timer <= 0) state="IDLE";
-            break;
-        case "CHASE":
-            mp_grid_path(global.nav_grid, path, x, y, obj_player.x, obj_player.y, true);
-            path_start(path, move_speed, 0, true);
-            break;
-        case "ATTACK":
-            path_end();
-            if (attack_cooldown <= 0) {
-                obj_player.hp -= attack_damage; 
-                attack_cooldown = attack_speed;
-            }
-            break;
+        switch (state) {
+            case "IDLE":
+                wander_timer--;
+                if (wander_timer <= 0) {
+                    state = "WANDER";
+                    wander_timer = irandom_range(60, 120); // Wait time between moves? Or duration?
+                    // In Grid system, maybe "WANDER" means "Pick a random adjacent tile"
+
+                    var _dirs = [0, 90, 180, 270];
+                    var _rand_dir = _dirs[irandom(3)];
+
+                    var _tx = x + lengthdir_x(grid_size, _rand_dir);
+                    var _ty = y + lengthdir_y(grid_size, _rand_dir);
+
+                    // Snap
+                    _tx = floor(_tx / grid_size) * grid_size + (grid_size/2);
+                    _ty = floor(_ty / grid_size) * grid_size + (grid_size/2);
+
+                    if (!place_meeting(_tx, _ty, obj_wall) && !place_meeting(_tx, _ty, obj_enemy)) {
+                         target_x = _tx; target_y = _ty; is_moving = true;
+                    }
+                    // If blocked, just stay IDLE
+                }
+                break;
+
+            case "WANDER":
+                // If we arrived (since !is_moving), go back to IDLE wait
+                state = "IDLE";
+                wander_timer = irandom_range(30, 90);
+                break;
+
+            case "CHASE":
+                // Move 1 tile towards player
+                var _dir_to_player = point_direction(x, y, obj_player.x, obj_player.y);
+
+                // 4-Directional Snap (Tibia Style usually prefers cardinal or 8-way, let's try 8-way if diagonal allowed, or 4 if strictly cardinal)
+                // Prompt didn't specify, but standard grid movement often implies cardinal.
+                // However, point_direction gives precise angle.
+                // Let's use simple lengthdir logic which supports diagonals naturally if we don't snap angle.
+                // But for grid alignment, we usually want to move to an adjacent center.
+                // Let's round the angle to nearest 45 or 90 degrees?
+                // Or just:
+                var _tx = x + lengthdir_x(grid_size, _dir_to_player);
+                var _ty = y + lengthdir_y(grid_size, _dir_to_player);
+
+                // Snap to Grid Center
+                _tx = floor(_tx / grid_size) * grid_size + (grid_size/2);
+                _ty = floor(_ty / grid_size) * grid_size + (grid_size/2);
+
+                // Collision Check
+                // Avoid walls AND other enemies (so they don't stack)
+                if (!place_meeting(_tx, _ty, obj_wall) && !place_meeting(_tx, _ty, obj_enemy)) {
+                    target_x = _tx;
+                    target_y = _ty;
+                    is_moving = true;
+                }
+                break;
+
+            case "ATTACK":
+                if (turn_timer <= 0) {
+                    obj_player.hp -= attack_damage;
+                    turn_timer = turn_cooldown;
+                    // Optional: Play attack animation
+                }
+                break;
+        }
     }
 }

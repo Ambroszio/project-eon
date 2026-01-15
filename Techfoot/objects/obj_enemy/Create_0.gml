@@ -3,7 +3,8 @@
 hp = 50;
 max_hp = 50;
 name = "Orc Warrior";
-move_speed = 1.6;
+move_speed = 2; // Adjusted to 2 (Power of 2 for grid)
+
 xp_reward = 50; 
 
 // IA
@@ -25,3 +26,12 @@ loot_table = [
     { id: 30001, chance: 0.4, min: 1, max: 1 },
     { id: 30002, chance: 0.1, min: 1, max: 1 }   
 ];
+
+// --- GRID & TURN SYSTEM ---
+grid_size = 32;
+is_moving = false;
+target_x = x;
+target_y = y;
+
+turn_timer = 0;
+turn_cooldown = 120; // 2 seconds @ 60fps
