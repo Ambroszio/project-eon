@@ -23,7 +23,6 @@ if (is_crafting && selected_recipe_idx != -1) {
         }
         
         // 2. Adicionar Item Criado 
-        // CORREÇÃO: Usar _rec em vez de _recipe
         // Use .result_count, pois foi esse o nome que definimos acima na struct
         obj_inventory.inventory_add(_rec.result_item_id, _rec.result_count, "none");
 
@@ -34,12 +33,24 @@ if (is_crafting && selected_recipe_idx != -1) {
 
         scr_gain_skill_xp("craft", _skill, 10); // +10 XP
 
-        // [LOG]
-        // CORREÇÃO: Usar _rec aqui também
+        // [LOG WITH RARITY]
         var _res_item = global.item_db[$ _rec.result_item_id];
-        log_loot("Crafted: " + _res_item.name, _res_item.rarity);
         
-        // RESETAR PROCESSO (Importante para não craftar infinito num loop)
+        // Get Rarity Color
+        var _rarity_color = c_white;
+        if (variable_struct_exists(_res_item, "rarity")) {
+            switch(_res_item.rarity) {
+                case "common": _rarity_color = c_white; break;
+                case "uncommon": _rarity_color = c_lime; break;
+                case "rare": _rarity_color = c_aqua; break;
+                case "epic": _rarity_color = c_fuchsia; break;
+                case "legendary": _rarity_color = c_orange; break;
+            }
+        }
+
+        log_loot("Crafted: " + _res_item.name, _rarity_color);
+
+        // RESETAR PROCESSO
         is_crafting = false;
         craft_progress = 0;
     }

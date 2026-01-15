@@ -35,7 +35,6 @@ if (attack_cooldown > 0) attack_cooldown--;
 if (turn_timer > 0) turn_timer--;
 
 // --- 2. MOVEMENT EXECUTION (PHYSICS) ---
-// MOVED BEFORE UI CHECK to prevent overshooting when hovering UI
 if (is_moving) {
     move_towards_point(target_x, target_y, move_speed);
     // Chegou no tile
@@ -48,6 +47,7 @@ if (is_moving) {
 }
 
 // --- 3. SMART UI BLOCK ---
+// Verifica se o mouse está sobre UI ANTES de processar inputs de movimento
 if (scr_is_mouse_over_ui()) {
     mouse_hold_timer = 0;
     
@@ -162,23 +162,43 @@ if (state == "GATHERING") {
         var _obj_idx = target_resource.object_index;
         var _obj_name = object_get_name(_obj_idx);
         
-        if (string_pos("tree", _obj_name) != 0 || string_pos("wood", _obj_name) != 0) {
-            _xp_skill = "woodcutting";
-        } 
-        else if (string_pos("plant", _obj_name) != 0 || string_pos("herb", _obj_name) != 0) {
-            _xp_skill = "farming";
+        // --- VISUAL FEEDBACK COLORS ---
+        var _txt_color = c_white;
+
+        if (string_pos("rock", _obj_name) != 0 || object_is_ancestor(_obj_idx, obj_rock)) {
+             _txt_color = c_gray;
         }
-        else if (string_pos("fish", _obj_name) != 0) {
-            _xp_skill = "fishing";
+        else if (string_pos("fish", _obj_name) != 0 || object_is_ancestor(_obj_idx, obj_fish_spot)) {
+             _txt_color = c_aqua;
+             _xp_skill = "fishing";
+        }
+        else if (string_pos("tree", _obj_name) != 0 || object_is_ancestor(_obj_idx, obj_tree)) {
+             _txt_color = make_color_rgb(128, 0, 0); // Maroon
+             _xp_skill = "woodcutting";
+        }
+        else if (string_pos("plant", _obj_name) != 0 || object_is_ancestor(_obj_idx, obj_plant)) {
+             _txt_color = c_lime;
+             _xp_skill = "farming";
         }
         
+        // 1. Give XP
         scr_gain_skill_xp("gather", _xp_skill, 10);
+
+        // 2. Add Item
         obj_inventory.inventory_add(_rid, 1, "none");
         
+        // 3. Spawn Floating Text over Resource
+        var _item_name = "Item";
         if (variable_struct_exists(global.item_db, _rid)) {
-             log_gather(global.item_db[$ _rid].name, c_lime);
+             _item_name = global.item_db[$ _rid].name;
+             log_gather(_item_name, _txt_color);
         }
         
+        var _txt = instance_create_layer(target_resource.x, target_resource.y - 16, "Instances", obj_floating_text);
+        _txt.text = "+1 " + _item_name;
+        _txt.color = _txt_color;
+
+        // 4. Destroy Resource
         target_resource.quantity--;
         if (target_resource.quantity <= 0) { instance_destroy(target_resource); state="IDLE"; }
         gather_timer = 0;
