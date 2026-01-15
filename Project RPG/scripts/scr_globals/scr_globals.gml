@@ -14,3 +14,6 @@
 //    }
 //    return false;
 //}
+
+// Inicializa os bancos de dados assim que o script é carregado (ou chame manualmente)
+init_databases();
