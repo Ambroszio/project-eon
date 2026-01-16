@@ -135,8 +135,12 @@ if (state == "MOVING") {
 if (state == "MOVING_TO_INTERACT") {
     if (!instance_exists(target_interactable)) { state="IDLE"; exit; }
     if (distance_to_object(target_interactable) > 40) {
-        mp_grid_path(global.nav_grid, my_path, x, y, target_interactable.x, target_interactable.y, true);
-        path_start(my_path, move_speed, path_action_stop, true);
+        if (path_timer > 0) path_timer--;
+        if (path_index != my_path || path_timer <= 0) {
+             path_timer = 30; // 0.5s check
+             mp_grid_path(global.nav_grid, my_path, x, y, target_interactable.x, target_interactable.y, true);
+             path_start(my_path, move_speed, path_action_stop, true);
+        }
     } else {
         path_end(); state="LOCKED";
         
@@ -158,8 +162,12 @@ if (state == "MOVING_TO_INTERACT") {
 if (state == "CHASING") {
     if (instance_exists(target_enemy)) {
         if (distance_to_object(target_enemy) > attack_range) {
-             mp_grid_path(global.nav_grid, my_path, x, y, target_enemy.x, target_enemy.y, true);
-             path_start(my_path, move_speed, path_action_stop, true);
+             if (path_timer > 0) path_timer--;
+             if (path_index != my_path || path_timer <= 0) {
+                 path_timer = 15; // Faster update for chasing (0.25s)
+                 mp_grid_path(global.nav_grid, my_path, x, y, target_enemy.x, target_enemy.y, true);
+                 path_start(my_path, move_speed, path_action_stop, true);
+             }
         } else { path_end(); state="ATTACKING"; }
     } else { state="IDLE"; }
 }

@@ -16,6 +16,7 @@ regen_timer = 0; show_overhead_bars = true;
 // --- MOVEMENT ---
 move_speed = 2;
 my_path = path_add();
+path_timer = 0; // Optimization: Pathfinding timer
 grid_size = 32;
 // States: IDLE, MOVING, CHASING, ATTACKING, LOCKED, GATHERING
 state = "IDLE"; 
