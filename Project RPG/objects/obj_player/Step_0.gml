@@ -93,20 +93,7 @@ if (state == "GATHERING") {
         var _rid = target_resource.resource_id;
         
         // --- FIX: RESOURCE TYPE SWITCH ---
-        var _xp_skill = "mining"; // Default
-        var _obj_idx = target_resource.object_index;
-        var _obj_name = object_get_name(_obj_idx);
-        
-        // Verifica nome do objeto (mais seguro se não tiver parent)
-        if (string_pos("tree", _obj_name) != 0 || string_pos("wood", _obj_name) != 0) {
-            _xp_skill = "woodcutting";
-        } 
-        else if (string_pos("plant", _obj_name) != 0 || string_pos("herb", _obj_name) != 0) {
-            _xp_skill = "farming"; // ou gathering
-        }
-        else if (string_pos("fish", _obj_name) != 0) {
-            _xp_skill = "fishing";
-        }
+        var _xp_skill = target_resource.skill_type;
         
         scr_gain_skill_xp("gather", _xp_skill, 10);
         obj_inventory.backpack_add(_rid, 1, "none");
